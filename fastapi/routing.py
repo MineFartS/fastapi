@@ -1031,8 +1031,8 @@ class APIRouter(routing.Router):
 
     def __init__(
         self,
-        *,
         prefix: Annotated[str, Doc("An optional path prefix for the router.")] = "",
+        *,
         tags: Annotated[
             list[str | Enum] | None,
             Doc(
