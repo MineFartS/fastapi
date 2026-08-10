@@ -10,6 +10,37 @@ from starlette.responses import RedirectResponse as RedirectResponse  # noqa
 from starlette.responses import Response as Response  # noqa
 from starlette.responses import StreamingResponse as StreamingResponse  # noqa
 from typing_extensions import deprecated
+from httpx import AsyncClient
+
+class RemoteFileResponse(StreamingResponse):
+
+    def __init__(self, 
+        url: str,
+        filename: str = None, 
+        **kwargs
+    ) -> None:
+        from starlette.background import BackgroundTask
+
+        client = AsyncClient()
+
+        headers = kwargs.pop("headers", {})
+        headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+
+        super().__init__(
+            content = self._stream(client, url),
+            headers = headers,
+            background = BackgroundTask(client.aclose), 
+            **kwargs
+        )
+
+    async def _stream(self, client:AsyncClient, url:str):
+
+        async with client.stream("GET", url, follow_redirects=True) as response:
+
+            response.raise_for_status()
+
+            async for chunk in response.aiter_bytes():
+                yield chunk
 
 try:
     import ujson
