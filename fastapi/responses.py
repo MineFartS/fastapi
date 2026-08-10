@@ -20,8 +20,48 @@ class RemoteFileResponse(StreamingResponse):
         **kwargs
     ) -> None:
         from starlette.background import BackgroundTask
+        from email.message import Message
+        from urllib.parse import unquote
+        import requests, re
 
         client = AsyncClient()
+
+        url = url.rstrip('/')
+
+        # Synchronously resolve the filename and real asset path if not provided
+        if filename is None:
+            # Follow redirects using requests to handle shorteners/CDN forwarding
+            head_response = requests.head(url, allow_redirects=True)
+            content_type = head_response.headers.get("Content-Type", "").lower()
+
+            # 1. HANDLE WEB PAGES: Extract binary link if we hit an HTML page instead of a file
+            if "text/html" in content_type:
+                get_response = requests.get(url, allow_redirects=True)
+                html_text = get_response.text
+                
+                # Update the target URL to the final actual destination
+                head_response = get_response
+                url = get_response.url
+
+                # Scan HTML for an embedded source mirror download file matching common formats
+                mirror_match = re.search(r'href=["\'](https://[^"\']+\.(?:msi|exe|zip|dmg|tar\.xz|pkg|gz|rar))["\']', html_text, re.IGNORECASE)
+                if mirror_match:
+                    url = mirror_match.group(1)
+                    # Send a fresh HEAD request to capture the true CDN file attributes
+                    head_response = requests.head(url, allow_redirects=True)
+
+            # 2. RESOLVE FILENAME: Read Content-Disposition parameters from the resolved server
+            msg = Message()
+            msg['Content-Disposition'] = head_response.headers.get("Content-Disposition", "")
+            detected_filename = msg.get_param("filename")
+
+            if detected_filename is not None:
+                filename = unquote(str(detected_filename))
+            else:
+                # 3. FALLBACK: Parse the clean string path of the final destination address
+                final_url = head_response.url if hasattr(head_response, 'url') else url
+                clean_path = final_url.split("?")[0]
+                filename = clean_path.split("/")[-1] or "download"
 
         headers = kwargs.pop("headers", {})
         headers["Content-Disposition"] = f'attachment; filename="{filename}"'
