@@ -191,7 +191,7 @@ translations = [
 ]
 
 [tool.pdm]
-version = { source = "file", path = "fastapi/__init__.py" }
+version = { source = "call", getter = "scripts._version:get_version" }
 distribution = true
 
 [tool.pdm.build]
