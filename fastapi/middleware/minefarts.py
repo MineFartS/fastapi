@@ -1,8 +1,8 @@
 from starlette.middleware.base import BaseHTTPMiddleware
 from philh_myftp_biz.text import contains
-from philh_myftp_biz.terminal import Log
 from urllib.parse import parse_qs
 from typing import Callable
+from logger2 import Log
 from .. import Request
 
 class MineFartS_Middleware(BaseHTTPMiddleware):
