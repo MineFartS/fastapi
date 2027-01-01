@@ -12,6 +12,7 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [
     { name = "Sebastián Ramírez", email = "tiangolo@gmail.com" },
+    { name = "Phil Hunt", email = "philiphuntiv@gmail.com" },
 ]
 classifiers = [
     "Intended Audience :: Information Technology",
